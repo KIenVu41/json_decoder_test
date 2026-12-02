@@ -1,3 +1,8 @@
+## 0.7.0
+
+- Add `testJsonArrayDecoder` for root JSON arrays, using the existing decoder
+  cases and mutations.
+
 ## 0.6.0
 
 - Add `JsonMutation.sequence` for multiple ordered changes in one decoder case.

@@ -16,6 +16,25 @@ final class User {
 }
 
 void main() {
+  testJsonArrayDecoder(
+    'decodeUsers',
+    fixture: [
+      {'id': 1},
+      {'id': 2}
+    ],
+    decode: (items) => items
+        .map((item) => User.fromJson(item as Map<String, dynamic>))
+        .toList(),
+    baseline: hasLength(2),
+    cases: [
+      DecoderCase.decodes(JsonMutation.remove([0]), hasLength(1)),
+      DecoderCase.rejects(
+        JsonMutation.replace([1, 'id'], 'invalid'),
+        isA<TypeError>(),
+      ),
+    ],
+  );
+
   final userWithUnknownStatus = isA<User>().having(
     (user) => user.status,
     'status',

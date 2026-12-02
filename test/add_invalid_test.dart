@@ -48,6 +48,14 @@ void main() {
     expect(
         names, contains(contains('sequence (remove \$.id; set \$.id to 2)')));
   });
+
+  test('root array bounds fail before the decoder runs', () async {
+    final events = await _runFailingFixture('test/fixtures/invalid_array.dart');
+    final errors = events.where((event) => event['type'] == 'error');
+    expect(errors, hasLength(1));
+    expect(
+        errors.single['error'], contains(r'Invalid JSON fixture path: $[1]'));
+  });
 }
 
 Future<List<Map<String, dynamic>>> _runFailingFixture(String path) async {
