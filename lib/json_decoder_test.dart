@@ -1,4 +1,4 @@
-/// Test a Dart decoder against intentional changes to a JSON object.
+/// Test a Dart decoder against intentional changes to a JSON object or array.
 library;
 
 import 'dart:async';
@@ -103,7 +103,7 @@ final class JsonMutation {
         : '${_add ? 'add' : 'set'} $_location to $_encodedValue';
   }
 
-  void _apply(Map<String, dynamic> fixture) {
+  void _apply(Object fixture) {
     final steps = _sequence;
     if (steps != null) {
       for (var index = 0; index < steps.length; index++) {
@@ -277,9 +277,36 @@ void testJsonDecoder<T>(
   required Iterable<DecoderCase> cases,
   Matcher? baseline,
 }) {
+  _registerDecoderCases<Map<String, dynamic>, T>(
+      description, fixture, decode, cases, baseline);
+}
+
+/// Registers a baseline and isolated mutation cases for a root JSON array.
+///
+/// The JSON-encodable [fixture] is snapshotted at registration. Use zero-based
+/// indices to address root elements. [decode] can return a value or a future.
+/// The original fixture must decode successfully, optionally matching [baseline].
+/// Call from `main()` or within a test group.
+void testJsonArrayDecoder<T>(
+  String description, {
+  required List<dynamic> fixture,
+  required FutureOr<T> Function(List<dynamic>) decode,
+  required Iterable<DecoderCase> cases,
+  Matcher? baseline,
+}) {
+  _registerDecoderCases<List<dynamic>, T>(
+      description, fixture, decode, cases, baseline);
+}
+
+void _registerDecoderCases<F extends Object, T>(
+  String description,
+  F fixture,
+  FutureOr<T> Function(F) decode,
+  Iterable<DecoderCase> cases,
+  Matcher? baseline,
+) {
   final encodedFixture = jsonEncode(fixture);
-  Map<String, dynamic> freshFixture() =>
-      jsonDecode(encodedFixture) as Map<String, dynamic>;
+  F freshFixture() => jsonDecode(encodedFixture) as F;
 
   group(description, () {
     test('decodes the original fixture', () async {

@@ -49,6 +49,34 @@ between tests. The original fixture also gets a baseline test. The decoder
 can return a value or a future. Supply an exception matcher for a rejection,
 or an expected value or matcher for a successful decode.
 
+### Test a root JSON array
+
+Use `testJsonArrayDecoder` when the API returns a list directly.
+
+```dart
+testJsonArrayDecoder(
+  'decodeUsers',
+  fixture: [{'id': 1}, {'id': 2}],
+  decode: (items) => items
+      .map((item) => User.fromJson(item as Map<String, dynamic>))
+      .toList(),
+  baseline: hasLength(2),
+  cases: [
+    DecoderCase.decodes(JsonMutation.remove([0]), hasLength(1)),
+    DecoderCase.rejects(
+      JsonMutation.replace([1, 'id'], 'invalid'),
+      isA<TypeError>(),
+    ),
+  ],
+);
+```
+
+Use `[0]` for the first element and `[0, 'id']` for a field in that element.
+Sequence steps work on the current array, so removing an element shifts later
+indices. `JsonMutation.add` adds keys to objects, including objects inside the
+array. Every case receives its own copy of the original list. The decoder may
+return a value or a future, and an empty array is a valid fixture.
+
 ### Test newly added server fields
 
 Use `JsonMutation.add` to check how a decoder handles an object key absent from
