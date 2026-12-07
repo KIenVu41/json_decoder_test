@@ -16,6 +16,36 @@ final class User {
 }
 
 void main() {
+  testJsonArrayDecoderFixtures(
+    'decodeUsers across API payloads',
+    decode: (items) => items
+        .map((item) => User.fromJson(item as Map<String, dynamic>))
+        .toList(),
+    fixtures: [
+      DecoderArrayFixture('empty response', json: [], expected: isEmpty),
+      DecoderArrayFixture(
+        'one user',
+        json: [
+          {'id': 1}
+        ],
+        expected: hasLength(1),
+        cases: [
+          DecoderCase.rejects(
+            JsonMutation.remove([0, 'id']),
+            isA<TypeError>(),
+          ),
+        ],
+      ),
+      DecoderArrayFixture.rejects(
+        'invalid user id',
+        json: [
+          {'id': 'invalid'}
+        ],
+        error: isA<TypeError>(),
+      ),
+    ],
+  );
+
   testJsonArrayDecoder(
     'decodeUsers',
     fixture: [
