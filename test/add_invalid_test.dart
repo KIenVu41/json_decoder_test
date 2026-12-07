@@ -49,6 +49,27 @@ void main() {
         names, contains(contains('sequence (remove \$.id; set \$.id to 2)')));
   });
 
+  test('named arrays enforce expectations and validate before decoding',
+      () async {
+    final events =
+        await _runFailingFixture('test/fixtures/invalid_array_fixtures.dart');
+    final errors = events.where((event) => event['type'] == 'error').toList();
+    expect(errors, hasLength(7));
+    expect(
+        errors.where((event) => (event['error'] as String)
+            .contains(r'Invalid JSON fixture path: $[1]')),
+        hasLength(1));
+    final names = events
+        .where((event) => event['type'] == 'testStart')
+        .map((event) => (event['test'] as Map)['name']);
+    expect(names,
+        contains('named bounds invalid mutation rejects when we remove \$[1]'));
+    expect(
+        names,
+        contains(
+            'wrong expectations async=true unexpected success rejects the original fixture'));
+  });
+
   test('root array bounds fail before the decoder runs', () async {
     final events = await _runFailingFixture('test/fixtures/invalid_array.dart');
     final errors = events.where((event) => event['type'] == 'error');

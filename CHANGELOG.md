@@ -1,3 +1,11 @@
+## 0.8.0
+
+- Add `DecoderArrayFixture` and `testJsonArrayDecoderFixtures` for named root
+  array payloads, with per-fixture baseline matchers and mutation cases.
+- Add `DecoderArrayFixture.rejects` for synchronous and asynchronous rejection
+  expectations, with independent input copies for every test.
+- Keep existing APIs, SDK constraints and dependencies unchanged.
+
 ## 0.7.0
 
 - Add `testJsonArrayDecoder` for root JSON arrays, using the existing decoder

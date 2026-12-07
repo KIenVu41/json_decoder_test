@@ -228,6 +228,90 @@ final class DecoderFixture {
   final Matcher? _error;
 }
 
+/// A named root JSON array with an expected decoding outcome.
+final class DecoderArrayFixture {
+  /// Creates a fixture whose original array must decode successfully.
+  const DecoderArrayFixture(
+    this.name, {
+    required this.json,
+    this.expected,
+    this.cases = const [],
+  }) : _error = null;
+
+  /// Creates one test expecting [json] to throw or complete with [error].
+  ///
+  /// Rejected fixtures have no mutation cases.
+  const DecoderArrayFixture.rejects(
+    this.name, {
+    required this.json,
+    required Matcher error,
+  })  : expected = null,
+        cases = const [],
+        _error = error;
+
+  /// The name included in the test group.
+  final String name;
+
+  /// The JSON-encodable array, snapshotted when tests are registered.
+  final List<dynamic> json;
+
+  /// The optional matcher for the decoded original array.
+  final Matcher? expected;
+
+  /// Additional cases applied independently to copies of this fixture.
+  final Iterable<DecoderCase> cases;
+  final Matcher? _error;
+}
+
+/// Registers named root array fixtures using the same [decode] function.
+///
+/// Successful fixtures get a baseline and isolated mutation tests. Rejected
+/// fixtures get one error test. Arrays are snapshotted at registration and
+/// copied independently for each test. Supports synchronous and async decoders.
+/// Call from `main()` or within a test group.
+void testJsonArrayDecoderFixtures<T>(
+  String description, {
+  required FutureOr<T> Function(List<dynamic>) decode,
+  required Iterable<DecoderArrayFixture> fixtures,
+}) {
+  group(description, () {
+    for (final fixture in fixtures) {
+      final error = fixture._error;
+      if (error != null) {
+        _registerRejectedFixture<List<dynamic>, T>(
+          fixture.name,
+          fixture.json,
+          decode,
+          error,
+        );
+      } else {
+        testJsonArrayDecoder<T>(
+          fixture.name,
+          fixture: fixture.json,
+          decode: decode,
+          cases: fixture.cases,
+          baseline: fixture.expected,
+        );
+      }
+    }
+  });
+}
+
+void _registerRejectedFixture<F extends Object, T>(
+  String name,
+  F fixture,
+  FutureOr<T> Function(F) decode,
+  Matcher error,
+) {
+  final encoded = jsonEncode(fixture);
+  group(name, () {
+    test('rejects the original fixture', () async {
+      final input = jsonDecode(encoded) as F;
+      await expectLater(() => decode(input), throwsA(error));
+    });
+  });
+}
+
 /// Registers a group for each named fixture using the same [decode] function.
 ///
 /// Successful fixtures get a baseline test and one test per mutation.
@@ -242,13 +326,12 @@ void testJsonDecoderFixtures<T>(
     for (final fixture in fixtures) {
       final error = fixture._error;
       if (error != null) {
-        final encoded = jsonEncode(fixture.json);
-        group(fixture.name, () {
-          test('rejects the original fixture', () async {
-            final input = jsonDecode(encoded) as Map<String, dynamic>;
-            await expectLater(() => decode(input), throwsA(error));
-          });
-        });
+        _registerRejectedFixture<Map<String, dynamic>, T>(
+          fixture.name,
+          fixture.json,
+          decode,
+          error,
+        );
         continue;
       }
       testJsonDecoder<T>(

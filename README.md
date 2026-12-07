@@ -77,6 +77,49 @@ indices. `JsonMutation.add` adds keys to objects, including objects inside the
 array. Every case receives its own copy of the original list. The decoder may
 return a value or a future, and an empty array is a valid fixture.
 
+### Run a root array decoder against named fixtures
+
+Use `testJsonArrayDecoderFixtures` with `DecoderArrayFixture` to check empty,
+single-item and invalid responses with the same decoder:
+
+```dart
+testJsonArrayDecoderFixtures(
+    'decodeUsers across API payloads',
+    decode: (items) => items
+        .map((item) => User.fromJson(item as Map<String, dynamic>))
+        .toList(),
+    fixtures: [
+      DecoderArrayFixture('empty response', json: [], expected: isEmpty),
+      DecoderArrayFixture(
+        'one user',
+        json: [{'id': 1}],
+        expected: hasLength(1),
+        cases: [
+          DecoderCase.rejects(
+            JsonMutation.remove([0, 'id']), isA<TypeError>(),
+          ),
+        ],
+      ),
+      DecoderArrayFixture.rejects(
+        'invalid user id',
+        json: [{'id': 'invalid'}],
+        error: isA<TypeError>(),
+      ),
+    ],
+  );
+```
+
+Each successful fixture registers a baseline and its own mutation cases.
+`DecoderArrayFixture.rejects` registers one rejection test without mutations.
+Both synchronous exceptions and failed futures must match the supplied matcher;
+unexpected success or a mismatched error fails the test.
+
+Arrays are snapshotted when tests are registered and copied for every test,
+including nested objects. Mutations and decoder writes cannot change another
+case or fixture. Paths and sequences follow the same rules as
+`testJsonArrayDecoder`; invalid paths fail before the decoder runs.
+Test names include the decoder description, fixture name and case description.
+
 ### Test newly added server fields
 
 Use `JsonMutation.add` to check how a decoder handles an object key absent from
