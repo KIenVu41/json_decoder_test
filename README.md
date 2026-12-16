@@ -148,6 +148,43 @@ constructing the mutation. Each case receives a fresh copy of the added value
 and fixture, for both synchronous and asynchronous decoders. Test names include
 the operation and path, such as `add $.server_metadata`.
 
+### Insert an array element
+
+Use `JsonMutation.insert` to grow an array without overwriting its existing
+items. With the root array fixture `[{'id': 1}, {'id': 2}]`:
+
+```dart
+DecoderCase.decodes(
+  JsonMutation.insert([1], {'id': 3}),
+  hasLength(3),
+)
+
+DecoderCase.rejects(
+  JsonMutation.insert([2], {'id': 'invalid'}),
+  isA<TypeError>(),
+)
+```
+
+The first case inserts before index 1; the second appends an invalid element
+and expects the decoder to reject it. Use `['items', 0]` for a nested array.
+The parent array must already exist. Index zero inserts at the beginning,
+index equal to the current length appends, and index zero works for an empty
+array. Larger indices, missing parents, non-array parents and non-integer final
+segments fail before decoding. Empty paths, negative indices and invalid path
+segment types are rejected when the mutation is constructed.
+
+Inserted values must be JSON-encodable, including null. Paths and values are
+snapshotted at construction, and every case gets independent copies, including
+when using asynchronous decoders or reusing a mutation across named fixtures.
+`insert` works with both object and root array test APIs. `add` continues to
+add object keys only; it does not insert array elements.
+
+In a sequence, insertion uses the array after preceding steps. Existing items
+at and after the insertion index shift right; later steps use those new indices.
+For example, insert `[0]` and then replace `[0, 'id']` to modify the inserted
+object. An invalid insertion in a sequence reports its one-based step and path
+before the decoder runs. Test names include the insertion operation and path.
+
 ### Apply several changes in one case
 
 Use `JsonMutation.sequence` when a scenario changes multiple fields, such as

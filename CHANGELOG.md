@@ -1,3 +1,13 @@
+## 0.9.0
+
+- Add `JsonMutation.insert` for inserting before an array element or appending
+  at its current length, including empty and nested arrays.
+- Support insertion in ordered sequences with independent snapshots of inserted
+  values and fixtures for synchronous and asynchronous decoders.
+- Reject invalid insertion targets before decoding and retain sequence step
+  numbers and paths in failure diagnostics.
+- Keep existing APIs, SDK constraints and dependencies unchanged.
+
 ## 0.8.0
 
 - Add `DecoderArrayFixture` and `testJsonArrayDecoderFixtures` for named root

@@ -11,9 +11,10 @@ import 'package:test_api/scaffolding.dart';
 ///
 /// Paths use string keys for objects and zero-based integer indices for arrays.
 /// Each case starts with a fresh copy of the original fixture.
-/// Remove, replace and add paths must be nonempty. Their targets are checked
+/// Remove, replace, add and insert paths must be nonempty. Targets are checked
 /// against the current fixture when each operation runs. Remove and replace
 /// require an existing value; add requires a missing key with an existing parent.
+/// Insert requires an existing array and an index from zero through its length.
 /// Invalid targets fail the test before the decoder runs.
 final class JsonMutation {
   /// Removes an existing object field or array element.
@@ -34,6 +35,17 @@ final class JsonMutation {
   JsonMutation.add(Iterable<Object> path, Object? value)
       : this._(path, remove: false, add: true, encodedValue: jsonEncode(value));
 
+  /// Inserts [value] before an array element, or appends at the array length.
+  ///
+  /// The nonempty [path] must end in a zero-based index. Its parent array must
+  /// already exist. Index zero is valid for an empty array. Sequence steps use
+  /// the current array length and indices after preceding changes.
+  /// [value] must be JSON-encodable and is snapshotted at construction, then
+  /// copied independently for each test. Invalid targets fail before decoding.
+  JsonMutation.insert(Iterable<Object> path, Object? value)
+      : this._(path,
+            remove: false, insert: true, encodedValue: jsonEncode(value));
+
   /// Applies a nonempty snapshot of [mutations] in order to one fixture copy.
   ///
   /// Each step sees the result of preceding steps. Nested sequences contribute
@@ -43,6 +55,7 @@ final class JsonMutation {
       : path = const [],
         _remove = false,
         _add = false,
+        _insert = false,
         _encodedValue = null,
         _sequence = List.unmodifiable(
           mutations.expand((mutation) => mutation._sequence ?? [mutation]),
@@ -56,10 +69,12 @@ final class JsonMutation {
     Iterable<Object> path, {
     required bool remove,
     bool add = false,
+    bool insert = false,
     required String? encodedValue,
   })  : path = List.unmodifiable(path),
         _remove = remove,
         _add = add,
+        _insert = insert,
         _encodedValue = encodedValue,
         _sequence = null {
     if (this.path.isEmpty ||
@@ -77,6 +92,7 @@ final class JsonMutation {
   final List<Object> path;
   final bool _remove;
   final bool _add;
+  final bool _insert;
   final String? _encodedValue;
   final List<JsonMutation>? _sequence;
 
@@ -98,6 +114,7 @@ final class JsonMutation {
     if (steps != null) {
       return 'sequence (${steps.map((step) => step._description).join('; ')})';
     }
+    if (_insert) return 'insert $_location with $_encodedValue';
     return _remove
         ? 'remove $_location'
         : '${_add ? 'add' : 'set'} $_location to $_encodedValue';
@@ -129,18 +146,24 @@ final class JsonMutation {
 
     final segment = path.last;
     switch (parent) {
+      case List<dynamic> array
+          when _insert && segment is int && segment <= array.length:
+        array.insert(segment, jsonDecode(_encodedValue!));
       case Map<String, dynamic> object
           when _add && segment is String && !object.containsKey(segment):
         object[segment] = jsonDecode(_encodedValue!);
       case Map<String, dynamic> object
-          when !_add && segment is String && object.containsKey(segment):
+          when !_add &&
+              !_insert &&
+              segment is String &&
+              object.containsKey(segment):
         if (_remove) {
           object.remove(segment);
         } else {
           object[segment] = jsonDecode(_encodedValue!);
         }
       case List<dynamic> array
-          when !_add && segment is int && segment < array.length:
+          when !_add && !_insert && segment is int && segment < array.length:
         if (_remove) {
           array.removeAt(segment);
         } else {
