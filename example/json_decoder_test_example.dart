@@ -57,6 +57,11 @@ void main() {
         .toList(),
     baseline: hasLength(2),
     cases: [
+      DecoderCase.decodes(JsonMutation.insert([1], {'id': 3}), hasLength(3)),
+      DecoderCase.rejects(
+        JsonMutation.insert([2], {'id': 'invalid'}),
+        isA<TypeError>(),
+      ),
       DecoderCase.decodes(JsonMutation.remove([0]), hasLength(1)),
       DecoderCase.rejects(
         JsonMutation.replace([1, 'id'], 'invalid'),

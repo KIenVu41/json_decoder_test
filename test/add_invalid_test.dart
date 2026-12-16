@@ -70,6 +70,28 @@ void main() {
             'wrong expectations async=true unexpected success rejects the original fixture'));
   });
 
+  test('invalid insert targets fail before the decoder and its matcher',
+      () async {
+    final events =
+        await _runFailingFixture('test/fixtures/invalid_insert.dart');
+    final errors = events.where((event) => event['type'] == 'error').toList();
+    expect(errors, hasLength(11));
+    for (final error in errors) {
+      expect(error['error'], contains('Invalid JSON fixture path:'));
+    }
+    expect(errors.map((e) => e['error']),
+        contains(contains(r'step 2: Invalid JSON fixture path: $.items[3]')));
+    final names = events
+        .where((event) => event['type'] == 'testStart')
+        .map((event) => (event['test'] as Map)['name']);
+    expect(names,
+        contains(r'invalid insert root rejects when we insert $[2] with 2'));
+    expect(
+        events.where((event) =>
+            event['type'] == 'testDone' && event['result'] != 'success'),
+        hasLength(11));
+  });
+
   test('root array bounds fail before the decoder runs', () async {
     final events = await _runFailingFixture('test/fixtures/invalid_array.dart');
     final errors = events.where((event) => event['type'] == 'error');
